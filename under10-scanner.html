@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Under $10 Scanner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout: control bar → market clock + summary strip → ranked watch table. Tape-reading desk, slate ground, amber signal. */
+:root{
+  --bg:#f3f5f8; --panel:#ffffff; --line:#d9dee7; --fg:#18202c; --muted:#5b6678;
+  --accent:#b86e00; --accent-soft:#fff1d6;
+  --up:#0b7a4b; --up-soft:#dcf3e8; --down:#c2332f; --down-soft:#fbe3e2;
+  --warn:#8a5a00; --warn-soft:#fff4d1;
+  --sans:"IBM Plex Sans Thai",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#11161e; --panel:#18202b; --line:#2a3443; --fg:#e6eaf0; --muted:#94a0b2;
+  --accent:#f0a83a; --accent-soft:#3a2c14;
+  --up:#3ccf8e; --up-soft:#123326; --down:#ff6b66; --down-soft:#3a1a1a;
+  --warn:#f3c45b; --warn-soft:#3a3115; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#11161e; --panel:#18202b; --line:#2a3443; --fg:#e6eaf0; --muted:#94a0b2;
+  --accent:#f0a83a; --accent-soft:#3a2c14;
+  --up:#3ccf8e; --up-soft:#123326; --down:#ff6b66; --down-soft:#3a1a1a;
+  --warn:#f3c45b; --warn-soft:#3a3115; color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 var(--sans)}
+.wrap{max-width:1180px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:16px}
+h1{font-size:1.45rem;margin:0;letter-spacing:-.01em;text-wrap:balance}
+h1 span{color:var(--accent)}
+.sub{color:var(--muted);margin:2px 0 0;font-size:.9rem}
+.num,td.n{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.field{display:grid;gap:4px;min-width:0}
+.field label{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:7px 10px;min-width:0}
+input[type=number]{width:84px;font-family:var(--mono)}
+#key{width:220px;font-family:var(--mono)}
+button{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:7px;padding:7px 14px;cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:#1b1206}
+button:hover{filter:brightness(1.06)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.check{display:flex;gap:6px;align-items:center;font-size:.9rem;padding-bottom:6px}
+.strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media (max-width:760px){.strip{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}
+.tile .k{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.tile .v{font-family:var(--mono);font-size:1.3rem;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .s{font-size:.82rem;color:var(--muted)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:var(--muted);vertical-align:1px}
+.dot.open{background:var(--up)} .dot.pre,.dot.after{background:var(--accent)}
+.msg{border-radius:10px;padding:10px 14px;font-size:.92rem;border:1px solid var(--line);background:var(--panel)}
+.msg.err{background:var(--down-soft);border-color:transparent;color:var(--fg)}
+.msg.info{background:var(--accent-soft);border-color:transparent}
+.tablebox{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:760px}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;white-space:nowrap;user-select:none}
+th[data-sort]{cursor:pointer} th[data-sort]:hover{color:var(--fg)}
+th.on{color:var(--accent)}
+tr:last-child td{border-bottom:0}
+td.n{text-align:right} th.n{text-align:right}
+.sym{font-family:var(--mono);font-weight:600;font-size:1rem;color:var(--fg);text-decoration:none}
+.sym:hover{color:var(--accent)}
+.nm{display:block;color:var(--muted);font-size:.8rem;max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chg{display:flex;align-items:center;justify-content:flex-end;gap:8px}
+.chg i{display:block;height:6px;border-radius:3px;max-width:70px}
+.up{color:var(--up)} .down{color:var(--down)}
+.chip{display:inline-block;font-size:.72rem;font-weight:600;padding:1px 7px;border-radius:999px;margin:1px 3px 1px 0;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.chip.g{background:var(--up-soft);color:var(--up);border-color:transparent}
+.chip.l{background:var(--down-soft);color:var(--down);border-color:transparent}
+.score{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-weight:600}
+.pill{font-family:var(--sans);font-size:.72rem;padding:1px 8px;border-radius:999px;font-weight:600;white-space:nowrap}
+.pill.hot{background:var(--accent);color:#1b1206}
+.pill.watch{background:var(--accent-soft);color:var(--accent)}
+.pill.calm{background:var(--bg);color:var(--muted);border:1px solid var(--line)}
+.warn{font-size:.78rem;color:var(--warn);background:var(--warn-soft);border-radius:5px;padding:1px 6px;display:inline-block;margin:1px 0}
+.links a{font-size:.8rem;color:var(--muted);margin-right:8px}
+.links a:hover{color:var(--accent)}
+.empty{padding:28px;text-align:center;color:var(--muted)}
+details{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+summary{cursor:pointer;font-weight:600}
+details .inner{display:grid;gap:8px;margin-top:10px}
+textarea{width:100%;min-height:110px;font-family:var(--mono);font-size:.8rem}
+.foot{color:var(--muted);font-size:.82rem;max-width:75ch}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>หุ้นต่ำกว่า <span>$10</span> สแกนเข้าเร็วออกเร็ว</h1>
+    <p class="sub">รวม Most Active + Top Gainers + Top Losers จาก Financial Modeling Prep แล้วกรองและให้คะแนนอัตโนมัติ</p>
+  </header>
+
+  <section class="bar" aria-label="ตั้งค่า">
+    <div class="field"><label for="key">FMP API Key</label><input id="key" type="password" autocomplete="off" placeholder="วาง key ที่นี่"></div>
+    <div class="field"><label for="minP">ราคาต่ำสุด $</label><input id="minP" type="number" step="0.5" value="1"></div>
+    <div class="field"><label for="maxP">ราคาสูงสุด $</label><input id="maxP" type="number" step="0.5" value="10"></div>
+    <div class="field"><label for="minChg">เคลื่อนไหวขั้นต่ำ %</label><input id="minChg" type="number" step="1" value="0"></div>
+    <div class="field"><label for="dir">ทิศทาง</label>
+      <select id="dir"><option value="all">ทั้งหมด</option><option value="up">ขึ้นเท่านั้น</option><option value="down">ลงเท่านั้น</option></select></div>
+    <div class="field"><label for="auto">รีเฟรชอัตโนมัติ</label>
+      <select id="auto"><option value="0">ปิด</option><option value="5">ทุก 5 นาที</option><option value="10">ทุก 10 นาที</option><option value="15">ทุก 15 นาที</option></select></div>
+    <label class="check"><input id="noEtf" type="checkbox" checked> ตัด ETF / SPAC / Rights</label>
+    <button id="go" class="primary">สแกนตอนนี้</button>
+  </section>
+
+  <div id="msg" class="msg info" hidden></div>
+
+  <section class="strip" aria-label="สรุป">
+    <div class="tile"><div class="k">ตลาดสหรัฐฯ</div><div class="v" id="mkt"><span class="dot"></span>–</div><div class="s" id="mktTime">–</div></div>
+    <div class="tile"><div class="k">ผ่านเกณฑ์</div><div class="v" id="cnt">0</div><div class="s" id="cntSub">จาก 0 ตัวที่ดึงมา</div></div>
+    <div class="tile"><div class="k">บวกแรงสุด</div><div class="v up" id="topUp">–</div><div class="s" id="topUpS">–</div></div>
+    <div class="tile"><div class="k">โควตา API วันนี้</div><div class="v" id="quota">0 / 250</div><div class="s" id="upd">ยังไม่ได้ดึงข้อมูล</div></div>
+  </section>
+
+  <section class="tablebox">
+    <table>
+      <thead><tr>
+        <th data-sort="score" class="on">คะแนน</th>
+        <th data-sort="symbol">หุ้น</th>
+        <th data-sort="price" class="n">ราคา</th>
+        <th data-sort="chg" class="n">เปลี่ยนแปลง</th>
+        <th>อยู่ในลิสต์</th>
+        <th>ข้อควรระวัง</th>
+        <th>กราฟ</th>
+      </tr></thead>
+      <tbody id="rows"><tr><td colspan="7" class="empty">กำลังโหลด…</td></tr></tbody>
+    </table>
+  </section>
+
+  <details>
+    <summary>วางข้อมูล JSON เอง (ใช้เมื่อดึงจากหน้านี้ไม่ได้)</summary>
+    <div class="inner">
+      <p class="foot">เปิด URL ของ FMP ในเบราว์เซอร์ คัดลอกผลลัพธ์ทั้งหมดมาวางด้านล่าง แล้วเลือกว่าเป็นลิสต์ไหน</p>
+      <textarea id="paste" placeholder='[{"symbol":"XLAB","price":4.71,...}]'></textarea>
+      <div class="row">
+        <select id="pasteType"><option value="active">Most Active</option><option value="gainer">Top Gainers</option><option value="loser">Top Losers</option></select>
+        <button id="pasteBtn">เพิ่มข้อมูล</button>
+        <button id="clearBtn">ล้างข้อมูลทั้งหมด</button>
+      </div>
+    </div>
+  </details>
+
+  <p class="foot">วิธีให้คะแนน (0–100): ความแรงของ % เปลี่ยนแปลง สูงสุด 50 คะแนน · ติดลิสต์ Most Active (สภาพคล่องสูง) 25 คะแนน · ติดทั้ง Most Active และลิสต์ขึ้น/ลงแรง 10 คะแนน · ราคา $2–10 ได้ 15 คะแนน ($1–2 ได้ 5) เพราะสเปรดมักแคบกว่า ป้าย “ร้อนแรง” ≥ 70, “น่าจับตา” 45–69 · แผนฟรีของ FMP อาจได้ข้อมูลล่าช้า ควรเช็กราคาจริงในแอปโบรกเกอร์ก่อนเข้าออเดอร์ทุกครั้ง หน้านี้ช่วยคัดหุ้นมาดู ไม่ใช่คำแนะนำการลงทุน</p>
+</div>
+
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+/* Example data: the user's own test pulls (22 Oct 2026 session), trimmed. */
+const SAMPLE={
+ active:[["SHFS",0.3429,"SHF Holdings, Inc.",122.37],["NOK",7.87,"Nokia Oyj",-14.92],["NVD",4.15,"GraniteShares 2x Short NVDA Daily ETF",8.64],["XXII",0.2157,"22nd Century Group, Inc.",-20.96],["TSLL",9.88,"Direxion Daily TSLA Bull 2X ETF",-6.08],["JBLU",2.65,"JetBlue Airways Corporation",-9.56],["STAK",1.67,"STAK Inc. Ordinary Shares",67],["XLAB",4.71,"Exascale Labs Holdings Inc.",73.16],["SPDN",8.5,"Direxion Daily S&P 500 Bear 1X ETF",1.31],["BBD",3.95,"Banco Bradesco S.A.",-2.47],["SNAP",6.34,"Snap Inc.",-0.16],["SKYD",7.79,"Skydance Corporation",-1.02],["RIG",6.08,"Transocean Ltd.",0.66],["HTZ",2.18,"Hertz Global Holdings, Inc.",5.31],["GRAB",2.85,"Grab Holdings Limited",1.06]],
+ gainer:[["XLAB",4.71,"Exascale Labs Holdings Inc.",73.16],["STAK",1.67,"STAK Inc. Ordinary Shares",67],["NCPL",2.23,"Netcapital Inc.",42.04],["YHC",2.5,"LQR House Inc.",39.66],["TROO",2.32,"TROOPS, Inc.",38.92],["CRACR",0.09,"Crown Reserve Acquisition Corp. I Rights",33.14],["BKYI",2.74,"BIO-key International, Inc.",30.48],["VIVK",1.63,"Vivakor, Inc.",30.4],["CCG",7.68,"Cheche Group Inc.",29.51],["PDC",3.02,"Perpetuals.com Ltd",25.31],["ATGL",9.5,"Alpha Technology Group Limited",23.38],["SPOG",9.13,"Leverage Shares 2x Long SPOT Daily ETF",21.83],["TRON",1.5,"Tron Inc.",20.97],["PFSA",1.02,"Profusa, Inc. Common Stock",20.11],["ELTX",1.94,"Elicio Therapeutics, Inc.",16.17],["MTEN",1.02,"Mingteng International Corporation Inc.",16.15],["ATNM",1.6,"Actinium Pharmaceuticals, Inc.",15.94],["VITL",9.41,"Vital Farms, Inc.",15.18],["MSGY",2.72,"Masonglory Ltd",14.29],["WPRT",2.24,"Westport Fuel Systems Inc.",14.29]],
+ loser:[]
+};
+const toRows=a=>a.map(r=>({symbol:r[0],price:r[1],name:r[2],changesPercentage:r[3],exchange:""}));
+
+let lists={active:[],gainer:[],loser:[]};
+let isSample=false, sortKey="score", sortDir=-1, timer=null, lastUpdate=null;
+
+/* ---------- market clock ---------- */
+function marketState(d){
+  const p=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",weekday:"short",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(d);
+  const g=t=>(p.find(x=>x.type===t)||{}).value;
+  const wd=g("weekday"), h=(+g("hour"))%24, m=+g("minute"), t=h*60+m;
+  if(wd==="Sat"||wd==="Sun") return {k:"closed",label:"ปิด (สุดสัปดาห์)"};
+  if(t>=240&&t<570) return {k:"pre",label:"Pre-market"};
+  if(t>=570&&t<960) return {k:"open",label:"เปิดอยู่"};
+  if(t>=960&&t<1200) return {k:"after",label:"After-hours"};
+  return {k:"closed",label:"ปิด"};
+}
+function fmtTZ(d,tz){return new Intl.DateTimeFormat("th-TH",{timeZone:tz,hour:"2-digit",minute:"2-digit",hour12:false}).format(d)}
+function tickClock(){
+  const now=new Date(), s=marketState(now);
+  $("mkt").innerHTML='<span class="dot '+s.k+'"></span>'+s.label;
+  $("mktTime").textContent="นิวยอร์ก "+fmtTZ(now,"America/New_York")+" · ไทย "+fmtTZ(now,"Asia/Bangkok");
+}
+
+/* ---------- quota ---------- */
+function todayKey(){return "fmp_calls_"+new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Bangkok"}).format(new Date())}
+function calls(){return +store.get(todayKey(),"0")||0}
+function addCalls(n){store.set(todayKey(),String(calls()+n));showQuota()}
+function showQuota(){const c=calls();$("quota").textContent=c+" / 250";$("quota").className="v"+(c>220?" down":"")}
+
+/* ---------- fetch ---------- */
+async function getList(path,key){
+  let r;
+  try{ r=await fetch("https://financialmodelingprep.com/stable/"+path+"?apikey="+encodeURIComponent(key)); }
+  catch(e){ const err=new Error("network"); err.network=true; throw err; }
+  const text=await r.text(); let data=null;
+  try{data=JSON.parse(text)}catch(e){}
+  if(!r.ok||!Array.isArray(data)){
+    const m=(data&&(data["Error Message"]||data.message))||text.slice(0,160)||("HTTP "+r.status);
+    throw new Error(m);
+  }
+  return data;
+}
+async function scan(){
+  const key=$("key").value.trim();
+  if(!key){showMsg("info","ใส่ FMP API Key ก่อน แล้วกด “สแกนตอนนี้” (ตอนนี้แสดงข้อมูลตัวอย่างอยู่)");return}
+  store.set("fmp_key",key);
+  $("go").disabled=true;$("go").textContent="กำลังสแกน…";
+  const paths={active:"most-actives",gainer:"biggest-gainers",loser:"biggest-losers"};
+  const res=await Promise.allSettled(Object.values(paths).map(p=>getList(p,key)));
+  addCalls(3);
+  const fresh={active:[],gainer:[],loser:[]}, errs=[]; let net=0;
+  Object.keys(paths).forEach((k,i)=>{
+    if(res[i].status==="fulfilled") fresh[k]=res[i].value;
+    else{ if(res[i].reason.network) net++; errs.push(paths[k]+": "+res[i].reason.message) }
+  });
+  $("go").disabled=false;$("go").textContent="สแกนตอนนี้";
+  if(net===3){
+    showMsg("err","เบราว์เซอร์ต่อ FMP ไม่ได้ (อินเทอร์เน็ตหลุด หรือเบราว์เซอร์บล็อกการเรียกจากไฟล์นี้) ลองเปิดไฟล์ด้วย Chrome หรือใช้ช่อง “วางข้อมูล JSON เอง” ด้านล่างแทน");
+    return;
+  }
+  if(errs.length===3){showMsg("err","FMP ตอบกลับว่า: "+errs[0]);return}
+  lists=fresh; isSample=false; lastUpdate=new Date();
+  if(errs.length) showMsg("info","ดึงได้บางลิสต์ · "+errs.join(" · ")); else hideMsg();
+  render();
+}
+
+/* ---------- scoring ---------- */
+const JUNK=/\b(ETF|ETN|ETNs|Fund|Trust|Leverage|Leveraged|Daily|Bull|Bear|Inverse|Acquisition|Rights?|Warrants?|Units?)\b|\b[23]x\b/i;
+function merge(){
+  const map=new Map();
+  for(const k of ["active","gainer","loser"]){
+    for(const r of lists[k]){
+      if(!r||!r.symbol) continue;
+      const o=map.get(r.symbol)||{symbol:r.symbol,name:(r.name||"").trim(),price:+r.price,chg:+(r.changesPercentage??r.changePercentage??0),exchange:r.exchange||"",tags:new Set()};
+      o.tags.add(k); map.set(r.symbol,o);
+    }
+  }
+  return [...map.values()];
+}
+function score(o){
+  const a=Math.abs(o.chg);
+  let s=Math.min(a,50); // momentum
+  if(o.tags.has("active")) s+=25;
+  if(o.tags.has("active")&&(o.tags.has("gainer")||o.tags.has("loser"))) s+=10;
+  if(o.price>=2) s+=15; else if(o.price>=1) s+=5;
+  return Math.round(Math.min(s,100));
+}
+function warnings(o){
+  const w=[];
+  if(Math.abs(o.chg)>=50) w.push("วิ่งแรงผิดปกติ ระวังปั่น/ทุบ");
+  if(o.price<2) w.push("ราคาต่ำ สเปรดอาจกว้าง");
+  if(!o.tags.has("active")) w.push("ไม่ติด Most Active เช็กวอลุ่มก่อน");
+  return w;
+}
+
+/* ---------- render ---------- */
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function render(){
+  const minP=+$("minP").value||0, maxP=+$("maxP").value||1e9, minChg=+$("minChg").value||0, dir=$("dir").value, noEtf=$("noEtf").checked;
+  const all=merge();
+  let rows=all.filter(o=>o.price>=minP&&o.price<=maxP&&Math.abs(o.chg)>=minChg&&(dir==="all"||(dir==="up"?o.chg>0:o.chg<0))&&!(noEtf&&JUNK.test(o.name)));
+  rows.forEach(o=>{o.score=score(o);o.warn=warnings(o)});
+  const val=o=>sortKey==="symbol"?o.symbol:sortKey==="chg"?o.chg:o[sortKey];
+  rows.sort((a,b)=>{const x=val(a),y=val(b);return (x>y?1:x<y?-1:0)*sortDir});
+
+  $("cnt").textContent=rows.length;
+  $("cntSub").textContent="จาก "+all.length+" ตัวที่ดึงมา"+(isSample?" (ตัวอย่าง)":"");
+  const top=rows.filter(o=>o.chg>0).sort((a,b)=>b.chg-a.chg)[0];
+  $("topUp").textContent=top?top.symbol+" +"+top.chg.toFixed(1)+"%":"–";
+  $("topUpS").textContent=top?"$"+top.price.toFixed(2)+" · "+top.name:"–";
+  $("upd").textContent=isSample?"แสดงข้อมูลตัวอย่างรอบ 22 ต.ค.":lastUpdate?"อัปเดต "+fmtTZ(lastUpdate,"Asia/Bangkok")+" น. (เวลาไทย)":"–";
+  document.querySelectorAll("th[data-sort]").forEach(th=>th.classList.toggle("on",th.dataset.sort===sortKey));
+
+  if(!rows.length){$("rows").innerHTML='<tr><td colspan="7" class="empty">ไม่มีหุ้นผ่านเกณฑ์ ลองลด “เคลื่อนไหวขั้นต่ำ” หรือขยายช่วงราคา</td></tr>';return}
+  const maxAbs=Math.max(...rows.map(o=>Math.abs(o.chg)),1);
+  $("rows").innerHTML=rows.map(o=>{
+    const up=o.chg>=0, cls=up?"up":"down";
+    const pill=o.score>=70?'<span class="pill hot">ร้อนแรง</span>':o.score>=45?'<span class="pill watch">น่าจับตา</span>':'<span class="pill calm">ปกติ</span>';
+    const w=Math.max(4,Math.round(Math.abs(o.chg)/maxAbs*70));
+    const tags=[...o.tags].map(t=>t==="active"?'<span class="chip">Most Active</span>':t==="gainer"?'<span class="chip g">Top Gainer</span>':'<span class="chip l">Top Loser</span>').join("");
+    const s=encodeURIComponent(o.symbol);
+    return '<tr>'+
+      '<td><span class="score">'+o.score+' '+pill+'</span></td>'+
+      '<td><a class="sym" href="https://finviz.com/quote.ashx?t='+s+'" target="_blank" rel="noopener">'+esc(o.symbol)+'</a><span class="nm" title="'+esc(o.name)+'">'+esc(o.name)+(o.exchange?' · '+esc(o.exchange):'')+'</span></td>'+
+      '<td class="n">$'+o.price.toFixed(o.price<1?4:2)+'</td>'+
+      '<td class="n"><span class="chg '+cls+'"><i style="width:'+w+'px;background:currentColor;opacity:.35"></i>'+(up?"+":"")+o.chg.toFixed(2)+'%</span></td>'+
+      '<td>'+tags+'</td>'+
+      '<td>'+(o.warn.length?o.warn.map(x=>'<span class="warn">'+x+'</span>').join("<br>"):'<span class="nm">–</span>')+'</td>'+
+      '<td class="links"><a href="https://www.tradingview.com/chart/?symbol='+s+'" target="_blank" rel="noopener">TradingView</a><a href="https://finviz.com/quote.ashx?t='+s+'" target="_blank" rel="noopener">ข่าว</a></td>'+
+    '</tr>';
+  }).join("");
+}
+
+function showMsg(type,t){const m=$("msg");m.className="msg "+type;m.textContent=t;m.hidden=false}
+function hideMsg(){$("msg").hidden=true}
+
+/* ---------- auto refresh ---------- */
+function setAuto(){
+  clearInterval(timer); const min=+$("auto").value; store.set("fmp_auto",String(min));
+  if(!min) return;
+  timer=setInterval(()=>{
+    if(marketState(new Date()).k==="closed") return; // ไม่เปลืองโควตาตอนตลาดปิด
+    if(calls()>=247) {showMsg("err","โควตา API วันนี้ใกล้หมด หยุดรีเฟรชอัตโนมัติแล้ว");$("auto").value="0";setAuto();return}
+    scan();
+  },min*60000);
+}
+
+/* ---------- wire up ---------- */
+$("key").value=store.get("fmp_key","");
+$("auto").value=store.get("fmp_auto","0");
+["minP","maxP","minChg","dir","noEtf"].forEach(id=>$(id).addEventListener("input",render));
+$("go").addEventListener("click",scan);
+$("auto").addEventListener("change",setAuto);
+document.querySelectorAll("th[data-sort]").forEach(th=>th.addEventListener("click",()=>{
+  const k=th.dataset.sort; if(sortKey===k) sortDir*=-1; else {sortKey=k;sortDir=k==="symbol"?1:-1} render();
+}));
+$("pasteBtn").addEventListener("click",()=>{
+  let data; try{data=JSON.parse($("paste").value)}catch(e){showMsg("err","ข้อมูลที่วางไม่ใช่ JSON ที่ถูกต้อง ลองคัดลอกใหม่ทั้งหมดตั้งแต่ [ ถึง ]");return}
+  if(!Array.isArray(data)){showMsg("err","ข้อมูลต้องเป็นรายการ (ขึ้นต้นด้วย [ )");return}
+  if(isSample){lists={active:[],gainer:[],loser:[]};isSample=false}
+  lists[$("pasteType").value]=data; lastUpdate=new Date(); $("paste").value="";
+  showMsg("info","เพิ่มข้อมูล "+data.length+" ตัวแล้ว"); render();
+});
+$("clearBtn").addEventListener("click",()=>{lists={active:[],gainer:[],loser:[]};isSample=false;lastUpdate=null;render()});
+
+tickClock(); setInterval(tickClock,30000); showQuota();
+lists={active:toRows(SAMPLE.active),gainer:toRows(SAMPLE.gainer),loser:[]}; isSample=true;
+render(); setAuto();
+if($("key").value) scan(); else showMsg("info","ตอนนี้แสดงข้อมูลตัวอย่างจากที่คุณเทสไว้ ใส่ API Key แล้วกด “สแกนตอนนี้” เพื่อดึงข้อมูลจริง");
+})();
+</script>
+</body>
+</html>
