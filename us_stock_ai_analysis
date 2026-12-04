@@ -1,0 +1,34 @@
+import streamlit as st
+import yfinance as yf
+import plotly.graph_objects as go
+
+st.set_page_config(page_title="US Stock AI Dashboard", layout="wide")
+st.title("📈 US Stock AI Fundamental Analyzer")
+
+ticker_symbol = st.text_input("ป้อนชื่อหุ้นอเมริกา (Ticker):", "NVDA").upper()
+
+if ticker_symbol:
+    stock = yf.Ticker(ticker_symbol)
+    info = stock.info
+    
+    # 1. Overview & Valuation
+    st.subheader(f"{info.get('longName', ticker_symbol)} ({ticker_symbol})")
+    col1, col2, col3, col4 = st.columns(4)
+    col1.metric("ราคาปัจจุบัน", f"${info.get('currentPrice', 'N/A')}")
+    col2.metric("Market Cap", f"${info.get('marketCap', 0) / 1e9:,.2f}B")
+    col3.metric("Trailing P/E", f"{info.get('trailingPE', 'N/A')}")
+    col4.metric("Forward P/E", f"{info.get('forwardPE', 'N/A')}")
+
+    # 2. Financial Health (Income Statement)
+    fin = stock.financials
+    if not fin.empty:
+        years = [str(col.year) for col in fin.columns][::-1]
+        rev = (fin.loc['Total Revenue'] / 1e9).values[::-1]
+        net_inc = (fin.loc['Net Income'] / 1e9).values[::-1]
+        
+        fig = go.Figure(data=[
+            go.Bar(name='Revenue ($B)', x=years, y=rev, marker_color='#3b82f6'),
+            go.Bar(name='Net Income ($B)', x=years, y=net_inc, marker_color='#10b981')
+        ])
+        fig.update_layout(barmode='group', title="Revenue vs Net Income ($B)", template="plotly_dark")
+        st.plotly_chart(fig, use_container_width=True)
