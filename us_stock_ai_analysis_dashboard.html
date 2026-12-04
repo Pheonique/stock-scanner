@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AlphaTerminal AI — ระบบวิเคราะห์หุ้นอเมริการายตัว</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts: Inter & Prompt -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        terminal: {
+                            bg: '#090d16',
+                            card: '#111827',
+                            cardHover: '#1a2333',
+                            border: '#1f2937',
+                            accent: '#3b82f6',
+                            emerald: '#10b981',
+                            rose: '#f43f5e',
+                            amber: '#f59e0b'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-terminal-bg text-slate-200 font-sans antialiased min-h-screen selection:bg-blue-500/30 selection:text-blue-200">
+
+    <!-- Top Navigation & Zone 1: Header & Search Bar -->
+    <header class="sticky top-0 z-30 bg-terminal-bg/90 backdrop-blur-md border-b border-terminal-border">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                
+                <!-- Brand Logo -->
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/20 border border-blue-400/20">
+                            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+                            </svg>
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h1 class="text-lg font-bold tracking-tight text-white">AlphaTerminal <span class="text-blue-400">AI</span></h1>
+                                <span class="px-2 py-0.5 text-[10px] font-mono font-semibold uppercase tracking-wider bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded-full">US Market Live</span>
+                            </div>
+                            <p class="text-xs text-slate-400">ระบบวิเคราะห์พื้นฐานและประเมินมูลค่าหุ้นอเมริกาด้วย AI</p>
+                        </div>
+                    </div>
+
+                    <!-- Architecture Info Modal Trigger (Mobile/Desktop) -->
+                    <button onclick="toggleArchModal()" class="lg:hidden px-3 py-1.5 text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 rounded-lg transition">
+                        สเปกระบบ & โค้ด
+                    </button>
+                </div>
+
+                <!-- Search Bar & Quick Select -->
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1 lg:max-w-2xl lg:justify-end">
+                    <form id="searchForm" class="relative flex-1 sm:max-w-xs">
+                        <div class="relative flex items-center">
+                            <span class="absolute left-3.5 text-slate-400">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                </svg>
+                            </span>
+                            <input 
+                                type="text" 
+                                id="tickerInput" 
+                                placeholder="พิมพ์ชื่อหุ้น เช่น NVDA, AAPL..." 
+                                class="w-full pl-10 pr-20 py-2.5 bg-terminal-card border border-slate-700 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 rounded-xl text-sm font-mono uppercase text-white placeholder-slate-500 outline-none transition"
+                                autocomplete="off"
+                            >
+                            <button 
+                                type="submit" 
+                                class="absolute right-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium rounded-lg transition shadow-sm"
+                            >
+                                วิเคราะห์
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- Quick Select Pills -->
+                    <div class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
+                        <span class="text-xs text-slate-500 whitespace-nowrap mr-1">ยอดนิยม:</span>
+                        <button onclick="selectStock('NVDA')" data-ticker="NVDA" class="quick-btn px-2.5 py-1.5 text-xs font-mono font-semibold rounded-lg border transition">NVDA</button>
+                        <button onclick="selectStock('AAPL')" data-ticker="AAPL" class="quick-btn px-2.5 py-1.5 text-xs font-mono font-semibold rounded-lg border transition">AAPL</button>
+                        <button onclick="selectStock('MSFT')" data-ticker="MSFT" class="quick-btn px-2.5 py-1.5 text-xs font-mono font-semibold rounded-lg border transition">MSFT</button>
+                        <button onclick="selectStock('TSLA')" data-ticker="TSLA" class="quick-btn px-2.5 py-1.5 text-xs font-mono font-semibold rounded-lg border transition">TSLA</button>
+                        <button onclick="selectStock('KO')" data-ticker="KO" class="quick-btn px-2.5 py-1.5 text-xs font-mono font-semibold rounded-lg border transition">KO</button>
+                    </div>
+
+                    <!-- Desktop Architecture Blueprint Button -->
+                    <button onclick="toggleArchModal()" class="hidden lg:flex items-center gap-1.5 px-3 py-2.5 text-xs font-medium bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700 rounded-xl transition whitespace-nowrap">
+                        <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+                        </svg>
+                        <span>Python & DB Spec</span>
+                    </button>
+                </div>
+
+            </div>
+        </div>
+    </header>
+
+    <!-- Notification Toast (Replaces alert) -->
+    <div id="toastMessage" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300">
+        <div class="bg-slate-800 border border-blue-500/40 text-slate-100 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 text-sm">
+            <span class="w-2 h-2 rounded-full bg-blue-400 animate-ping"></span>
+            <span id="toastText">กำลังดึงข้อมูล...</span>
+        </div>
+    </div>
+
+    <!-- Main Dashboard Container -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- Loading Skeleton Overlay -->
+        <div id="loadingBar" class="hidden w-full bg-slate-800 h-1 rounded-full overflow-hidden">
+            <div class="bg-blue-500 h-full w-1/2 animate-pulse rounded-full"></div>
+        </div>
+
+        <!-- ZONE 2: Overview & Valuation Cards -->
+        <section aria-label="Overview and Valuation" class="space-y-4">
+            <!-- Company Header Banner -->
+            <div class="bg-terminal-card border border-terminal-border rounded-2xl p-5 sm:p-6 shadow-xl">
+                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+                    
+                    <!-- Stock Identity -->
+                    <div class="flex items-start sm:items-center gap-4">
+                        <div id="companyLogo" class="w-14 h-14 rounded-2xl bg-slate-800 border border-slate-700 flex items-center justify-center font-mono text-xl font-bold text-blue-400 shrink-0 shadow-inner">
+                            NVDA
+                        </div>
+                        <div>
+                            <div class="flex flex-wrap items-center gap-2.5">
+                                <h2 id="companyName" class="text-xl sm:text-2xl font-bold text-white tracking-tight">NVIDIA Corporation</h2>
+                                <span id="stockTickerBadge" class="px-2.5 py-0.5 text-xs font-mono font-bold bg-blue-500/15 text-blue-400 border border-blue-500/30 rounded-lg">NASDAQ: NVDA</span>
+                                <span id="sectorBadge" class="px-2.5 py-0.5 text-xs bg-slate-800 text-slate-300 border border-slate-700 rounded-lg">Semiconductors</span>
+                            </div>
+                            <p id="companyDesc" class="text-xs sm:text-sm text-slate-400 mt-1.5 max-w-2xl leading-relaxed">
+                                ผู้นำระดับโลกด้านชิปประมวลผลกราฟิก (GPU) และโครงสร้างพื้นฐาน AI Data Center
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Price & 52-Week Range -->
+                    <div class="flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end justify-between gap-4 pt-4 lg:pt-0 border-t lg:border-t-0 border-slate-800">
+                        <div class="lg:text-right">
+                            <div class="flex items-baseline gap-3">
+                                <span id="stockPrice" class="text-3xl sm:text-4xl font-mono font-bold text-white">$138.45</span>
+                                <span id="stockChange" class="px-2.5 py-1 text-xs sm:text-sm font-mono font-semibold rounded-lg bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                                    +3.24% (+$4.35)
+                                </span>
+                            </div>
+                            <p class="text-[11px] text-slate-500 font-mono mt-1">อัปเดตล่าสุด: Market Close • USD</p>
+                        </div>
+
+                        <!-- 52-Week Range Bar -->
+                        <div class="w-full sm:w-64">
+                            <div class="flex justify-between text-[11px] font-mono text-slate-400 mb-1.5">
+                                <span>52W Low: <strong id="low52" class="text-slate-200">$47.32</strong></span>
+                                <span>52W High: <strong id="high52" class="text-slate-200">$149.77</strong></span>
+                            </div>
+                            <div class="w-full h-2 bg-slate-800 rounded-full relative overflow-hidden border border-slate-700/60">
+                                <div id="rangeFill" class="h-full bg-gradient-to-r from-blue-500 to-emerald-400 rounded-full transition-all duration-500" style="width: 88%;"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- 5 Key Valuation Metric Cards -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+                <!-- Market Cap -->
+                <div class="bg-terminal-card hover:bg-terminal-cardHover border border-terminal-border rounded-2xl p-4 transition">
+                    <div class="flex items-center justify-between text-xs text-slate-400 mb-1.5">
+                        <span>Market Cap</span>
+                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">ขนาดกิจการ</span>
+                    </div>
+                    <div id="metricMarketCap" class="text-xl sm:text-2xl font-mono font-bold text-white">$3.39T</div>
+                    <div id="metricCapSub" class="text-[11px] text-blue-400 mt-1">Mega Cap (Top 3 US)</div>
+                </div>
+
+                <!-- P/E Ratio -->
+                <div class="bg-terminal-card hover:bg-terminal-cardHover border border-terminal-border rounded-2xl p-4 transition">
+                    <div class="flex items-center justify-between text-xs text-slate-400 mb-1.5">
+                        <span>Trailing P/E</span>
+                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">ความถูก-แพง</span>
+                    </div>
+                    <div id="metricPE" class="text-xl sm:text-2xl font-mono font-bold text-white">54.2x</div>
+                    <div id="metricPESub" class="text-[11px] text-amber-400 mt-1">สูงกว่าค่าเฉลี่ยกลุ่ม (32x)</div>
+                </div>
+
+                <!-- Forward P/E -->
+                <div class="bg-terminal-card hover:bg-terminal-cardHover border border-terminal-border rounded-2xl p-4 transition">
+                    <div class="flex items-center justify-between text-xs text-slate-400 mb-1.5">
+                        <span>Forward P/E</span>
+                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">คาดการณ์ 12M</span>
+                    </div>
+                    <div id="metricFPE" class="text-xl sm:text-2xl font-mono font-bold text-white">33.8x</div>
+                    <div id="metricFPESub" class="text-[11px] text-emerald-400 mt-1">กำไรโตลดระดับ P/E ลง</div>
+                </div>
+
+                <!-- PEG Ratio -->
+                <div class="bg-terminal-card hover:bg-terminal-cardHover border border-terminal-border rounded-2xl p-4 transition">
+                    <div class="flex items-center justify-between text-xs text-slate-400 mb-1.5">
+                        <span>PEG Ratio (5Y)</span>
+                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">เทียบการเติบโต</span>
+                    </div>
+                    <div id="metricPEG" class="text-xl sm:text-2xl font-mono font-bold text-white">1.18</div>
+                    <div id="metricPEGSub" class="text-[11px] text-emerald-400 mt-1">สมเหตุสมผล (GARP)</div>
+                </div>
+
+                <!-- Dividend Yield -->
+                <div class="col-span-2 sm:col-span-1 bg-terminal-card hover:bg-terminal-cardHover border border-terminal-border rounded-2xl p-4 transition">
+                    <div class="flex items-center justify-between text-xs text-slate-400 mb-1.5">
+                        <span>Dividend Yield</span>
+                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">ปันผลต่อปี</span>
+                    </div>
+                    <div id="metricDiv" class="text-xl sm:text-2xl font-mono font-bold text-white">0.03%</div>
+                    <div id="metricDivSub" class="text-[11px] text-slate-400 mt-1">เน้นนำกำไรไปลงทุนต่อ</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ZONE 3: Financial Health & Growth Charts -->
+        <section aria-label="Financial Health and Growth" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            <!-- Left 7 Cols: Revenue vs Net Income Chart -->
+            <div class="lg:col-span-7 bg-terminal-card border border-terminal-border rounded-2xl p-5 sm:p-6 shadow-xl flex flex-col justify-between">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                    <div>
+                        <h3 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-blue-500"></span>
+                            รายได้ (Revenue) vs กำไรสุทธิ (Net Income)
+                        </h3>
+                        <p class="text-xs text-slate-400">ผลประกอบการย้อนหลัง 4 ปีงบประมาณ (หน่วย: พันล้านดอลลาร์สหรัฐ $B)</p>
+                    </div>
+                    <div id="revGrowthBadge" class="self-start sm:self-center px-3 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-mono text-xs font-semibold">
+                        Rev CAGR: +64.2%
+                    </div>
+                </div>
+
+                <!-- Responsive Chart Container -->
+                <div class="relative w-full h-64 sm:h-72">
+                    <canvas id="revIncomeChart"></canvas>
+                </div>
+
+                <!-- Bottom Financial Health Ratios Strip -->
+                <div class="grid grid-cols-3 gap-3 mt-5 pt-4 border-t border-slate-800">
+                    <div class="bg-slate-900/70 rounded-xl p-3 border border-slate-800/80">
+                        <div class="text-[11px] text-slate-400">Gross Margin</div>
+                        <div id="healthGrossMargin" class="text-base sm:text-lg font-mono font-bold text-emerald-400 mt-0.5">75.3%</div>
+                        <div class="text-[10px] text-slate-500">อัตรากำไรขั้นต้น</div>
+                    </div>
+                    <div class="bg-slate-900/70 rounded-xl p-3 border border-slate-800/80">
+                        <div class="text-[11px] text-slate-400">Net Profit Margin</div>
+                        <div id="healthNetMargin" class="text-base sm:text-lg font-mono font-bold text-blue-400 mt-0.5">55.0%</div>
+                        <div class="text-[10px] text-slate-500">อัตรากำไรสุทธิ</div>
+                    </div>
+                    <div class="bg-slate-900/70 rounded-xl p-3 border border-slate-800/80">
+                        <div class="text-[11px] text-slate-400">Debt / Equity (D/E)</div>
+                        <div id="healthDE" class="text-base sm:text-lg font-mono font-bold text-slate-200 mt-0.5">0.17x</div>
+                        <div id="healthDESub" class="text-[10px] text-emerald-400">หนี้สินต่ำมาก</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right 5 Cols: Free Cash Flow (FCF) Chart -->
+            <div class="lg:col-span-5 bg-terminal-card border border-terminal-border rounded-2xl p-5 sm:p-6 shadow-xl flex flex-col justify-between">
+                <div class="flex items-start justify-between gap-2 mb-4">
+                    <div>
+                        <h3 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                            กระแสเงินสดอิสระ (Free Cash Flow)
+                        </h3>
+                        <p class="text-xs text-slate-400">เงินสดคงเหลือหลังหักงบลงทุน (หน่วย: $B)</p>
+                    </div>
+                    <div id="fcfYieldBadge" class="px-2.5 py-1 rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-400 font-mono text-xs font-semibold">
+                        FCF Margin: 48%
+                    </div>
+                </div>
+
+                <!-- Responsive Chart Container -->
+                <div class="relative w-full h-64 sm:h-72">
+                    <canvas id="fcfChart"></canvas>
+                </div>
+
+                <!-- Cash Flow Summary Note -->
+                <div class="mt-5 pt-4 border-t border-slate-800 flex items-center justify-between text-xs">
+                    <span class="text-slate-400">คุณภาพกำไร (FCF / Net Income):</span>
+                    <span id="fcfQualityScore" class="font-mono font-semibold text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-lg border border-emerald-500/20">
+                        1.04x (เงินสดเข้าจริงแข็งแกร่ง)
+                    </span>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- ZONE 4: AI Investment Summary Box -->
+        <section aria-label="AI Investment Summary" class="bg-gradient-to-br from-slate-900 via-terminal-card to-indigo-950/30 border border-blue-500/30 rounded-2xl p-5 sm:p-7 shadow-2xl relative overflow-hidden">
+            <!-- Decorative Glow -->
+            <div class="absolute -top-24 -right-24 w-64 h-64 bg-blue-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+            <div class="relative z-10">
+                <!-- AI Header -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-800/80">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-blue-500/15 border border-blue-400/30 flex items-center justify-center text-blue-400">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                            </svg>
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h3 class="text-lg font-bold text-white">AI Investment Thesis & Verdict</h3>
+                                <span class="px-2 py-0.5 text-[10px] font-mono bg-blue-500/20 text-blue-300 rounded border border-blue-400/20">GEMINI ANALYST</span>
+                            </div>
+                            <p class="text-xs text-slate-400">บทวิเคราะห์สังเคราะห์จากงบการเงิน อัตราส่วนมูลค่า และความได้เปรียบเชิงแข่งขัน (Moat)</p>
+                        </div>
+                    </div>
+
+                    <!-- Overall AI Score Pill -->
+                    <div class="flex items-center gap-3 bg-slate-950/60 px-4 py-2.5 rounded-xl border border-slate-800">
+                        <div class="text-right">
+                            <div class="text-[10px] uppercase tracking-wider text-slate-400">AI Fundamental Score</div>
+                            <div id="aiVerdictTag" class="text-xs font-semibold text-emerald-400">Strong Growth / Fairly Valued</div>
+                        </div>
+                        <div id="aiScoreBadge" class="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center font-mono text-lg font-bold text-emerald-400">
+                            9.2
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3 Pillars Grid: Bull Case, Bear Case, Strategic Verdict -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mt-6">
+                    
+                    <!-- Bull Case -->
+                    <div class="bg-slate-950/50 border border-emerald-500/20 rounded-xl p-4 sm:p-5">
+                        <div class="flex items-center gap-2 text-emerald-400 font-semibold text-sm mb-3">
+                            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <span>จุดแข็งและโอกาสเติบโต (Bull Case)</span>
+                        </div>
+                        <ul id="aiBullList" class="space-y-2.5 text-xs sm:text-sm text-slate-300 leading-relaxed">
+                            <!-- Populated by JS -->
+                        </ul>
+                    </div>
+
+                    <!-- Bear Case -->
+                    <div class="bg-slate-950/50 border border-rose-500/20 rounded-xl p-4 sm:p-5">
+                        <div class="flex items-center gap-2 text-rose-400 font-semibold text-sm mb-3">
+                            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                            </svg>
+                            <span>ความเสี่ยงที่ต้องระวัง (Bear Case)</span>
+                        </div>
+                        <ul id="aiBearList" class="space-y-2.5 text-xs sm:text-sm text-slate-300 leading-relaxed">
+                            <!-- Populated by JS -->
+                        </ul>
+                    </div>
+
+                    <!-- Strategic Verdict -->
+                    <div class="bg-blue-950/25 border border-blue-500/30 rounded-xl p-4 sm:p-5 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center gap-2 text-blue-400 font-semibold text-sm mb-3">
+                                <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                                </svg>
+                                <span>คำแนะนำเชิงกลยุทธ์ (Valuation Verdict)</span>
+                            </div>
+                            <p id="aiStrategyText" class="text-xs sm:text-sm text-slate-200 leading-relaxed">
+                                <!-- Populated by JS -->
+                            </p>
+                        </div>
+
+                        <div class="mt-4 pt-3 border-t border-blue-500/20 flex items-center justify-between text-xs">
+                            <span class="text-slate-400">สไตล์การลงทุนที่เหมาะสม:</span>
+                            <span id="aiInvestorStyle" class="font-semibold text-blue-300">Growth / Momentum</span>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 border-t border-terminal-border mt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+        <div>AlphaTerminal AI Prototype • ข้อมูลจำลองเพื่อการวิเคราะห์และออกแบบระบบ</div>
+        <div class="flex items-center gap-4">
+            <button onclick="toggleArchModal()" class="text-blue-400 hover:underline">ดูโค้ด Python MVP & โครงสร้าง Database (Supabase)</button>
+        </div>
+    </footer>
+
+    <!-- Modal: Python MVP Code & Database Caching Architecture -->
+    <div id="archModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-terminal-card border border-slate-700 rounded-2xl max-w-4xl w-full max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
+            <!-- Modal Header -->
+            <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between bg-slate-900">
+                <div>
+                    <h3 class="text-base sm:text-lg font-bold text-white">พิมพ์เขียวระบบจริง: Python MVP + Supabase Caching</h3>
+                    <p class="text-xs text-slate-400">โค้ดสำหรับรันดึงข้อมูลหุ้นอเมริกาจริงผ่าน yfinance และโครงสร้างฐานข้อมูลลดต้นทุน API</p>
+                </div>
+                <button onclick="toggleArchModal()" class="p-2 text-slate-400 hover:text-white rounded-lg bg-slate-800">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Tabs -->
+            <div class="flex border-b border-slate-800 bg-slate-900/50 px-6 gap-4 text-xs font-medium">
+                <button onclick="switchTab('python')" id="tab-python" class="py-3 border-b-2 border-blue-500 text-blue-400">1. โค้ด Python (Streamlit + yfinance)</button>
+                <button onclick="switchTab('sql')" id="tab-sql" class="py-3 border-b-2 border-transparent text-slate-400 hover:text-slate-200">2. โครงสร้าง Database & Caching (SQL)</button>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="p-6 overflow-y-auto space-y-4 text-xs sm:text-sm">
+                <!-- Tab 1: Python Code -->
+                <div id="content-python" class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-slate-300 font-medium">ติดตั้งไลบรารี: <code class="bg-slate-800 px-2 py-0.5 rounded text-emerald-400 font-mono">pip install streamlit yfinance plotly pandas</code></span>
+                        <button onclick="copyCode('pythonCodeBlock')" class="px-3 py-1 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs transition">คัดลอกโค้ด</button>
+                    </div>
+                    <pre id="pythonCodeBlock" class="bg-slate-950 border border-slate-800 p-4 rounded-xl overflow-x-auto font-mono text-xs text-slate-300 leading-relaxed">import streamlit as st
+import yfinance as yf
+import plotly.graph_objects as go
+
+st.set_page_config(page_title="US Stock AI Dashboard", layout="wide")
+st.title("📈 US Stock AI Fundamental Analyzer")
+
+ticker_symbol = st.text_input("ป้อนชื่อหุ้นอเมริกา (Ticker):", "NVDA").upper()
+
+if ticker_symbol:
+    stock = yf.Ticker(ticker_symbol)
+    info = stock.info
+    
+    # 1. Overview & Valuation
+    st.subheader(f"{info.get('longName', ticker_symbol)} ({ticker_symbol})")
+    col1, col2, col3, col4 = st.columns(4)
+    col1.metric("ราคาปัจจุบัน", f"${info.get('currentPrice', 'N/A')}")
+    col2.metric("Market Cap", f"${info.get('marketCap', 0) / 1e9:,.2f}B")
+    col3.metric("Trailing P/E", f"{info.get('trailingPE', 'N/A')}")
+    col4.metric("Forward P/E", f"{info.get('forwardPE', 'N/A')}")
+
+    # 2. Financial Health (Income Statement)
+    fin = stock.financials
+    if not fin.empty:
+        years = [str(col.year) for col in fin.columns][::-1]
+        rev = (fin.loc['Total Revenue'] / 1e9).values[::-1]
+        net_inc = (fin.loc['Net Income'] / 1e9).values[::-1]
+        
+        fig = go.Figure(data=[
+            go.Bar(name='Revenue ($B)', x=years, y=rev, marker_color='#3b82f6'),
+            go.Bar(name='Net Income ($B)', x=years, y=net_inc, marker_color='#10b981')
+        ])
+        fig.update_layout(barmode='group', title="Revenue vs Net Income ($B)", template="plotly_dark")
+        st.plotly_chart(fig, use_container_width=True)</pre>
+                </div>
+
+                <!-- Tab 2: SQL & Caching -->
+                <div id="content-sql" class="hidden space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-slate-300 font-medium">ระบบ Cache ใน Supabase (PostgreSQL) เพื่อประหยัดโควตา API และค่า AI</span>
+                        <button onclick="copyCode('sqlCodeBlock')" class="px-3 py-1 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs transition">คัดลอก SQL</button>
+                    </div>
+                    <pre id="sqlCodeBlock" class="bg-slate-950 border border-slate-800 p-4 rounded-xl overflow-x-auto font-mono text-xs text-slate-300 leading-relaxed">-- ตารางเก็บข้อมูลพื้นฐานและบทวิเคราะห์ AI รายวัน (ลดการยิง API ซ้ำ)
+CREATE TABLE stock_analysis_cache (
+    ticker VARCHAR(10) PRIMARY KEY,
+    company_name TEXT NOT NULL,
+    sector TEXT,
+    price_data JSONB NOT NULL,          -- เก็บราคา, Market Cap, P/E, PEG, Dividend
+    financial_history JSONB NOT NULL,   -- เก็บ Revenue, Net Income, FCF ย้อนหลัง 4 ปี
+    ai_summary JSONB NOT NULL,          -- เก็บ Bull Case, Bear Case, Verdict จาก Gemini API
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Logic การทำงานฝั่ง Backend (FastAPI):
+-- 1. เช็กว่ามี ticker ใน stock_analysis_cache และ updated_at < 24 ชั่วโมงหรือไม่
+-- 2. ถ้ามี -> ส่ง JSON กลับไปหน้าเว็บทันที (ใช้เวลา < 50ms, ค่าใช้จ่าย $0)
+-- 3. ถ้าไม่มี -> ดึงข้อมูลจาก FMP/yfinance + เรียก Gemini API สรุปผล -> บันทึกทับลงตาราง</pre>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. ฐานข้อมูลจำลองหุ้นอเมริกา (Realistic Mock Data)
+        // ==========================================
+        const stockDatabase = {
+            "NVDA": {
+                ticker: "NVDA",
+                exchange: "NASDAQ: NVDA",
+                name: "NVIDIA Corporation",
+                sector: "Semiconductors • AI",
+                desc: "ผู้นำระดับโลกด้านชิปประมวลผลกราฟิก (GPU) สถาปัตยกรรม Blackwell และซอฟต์แวร์ CUDA สำหรับ AI Data Center",
+                price: "$138.45",
+                change: "+3.24% (+$4.35)",
+                isPositive: true,
+                low52: "$47.32",
+                high52: "$149.77",
+                rangePercent: 89,
+                marketCap: "$3.39T",
+                capSub: "Mega Cap (Top 3 US)",
+                pe: "54.2x",
+                peSub: "สูงกว่าค่าเฉลี่ยกลุ่ม (32x)",
+                peColor: "text-amber-400",
+                fpe: "33.8x",
+                fpeSub: "กำไรโตกด P/E ลงเร็ว",
+                peg: "1.18",
+                pegSub: "สมเหตุสมผล (GARP)",
+                div: "0.03%",
+                divSub: "เน้นนำกำไรไป R&D",
+                years: ["FY22", "FY23", "FY24", "FY25 (Est)"],
+                revenue: [26.9, 27.0, 60.9, 128.5],
+                netIncome: [9.7, 4.4, 29.8, 70.6],
+                fcf: [8.1, 3.8, 27.0, 64.2],
+                revCagr: "+68.4%",
+                grossMargin: "75.3%",
+                netMargin: "55.0%",
+                deRatio: "0.17x",
+                deSub: "หนี้สินต่ำมาก",
+                fcfMargin: "49.9%",
+                fcfQuality: "1.08x (เงินสดเข้าจริงสูงมาก)",
+                aiScore: "9.4",
+                aiVerdictTag: "Hyper-Growth / Strong Moat",
+                bullCase: [
+                    "ครองส่วนแบ่งตลาดชิป AI Data Center มากกว่า 80% พร้อมระบบนิเวศ CUDA ที่คู่แข่งลอกเลียนแบบได้ยาก",
+                    "อัตรากำไรขั้นต้น (Gross Margin) สูงถึง 75% สะท้อนอำนาจการกำหนดราคา (Pricing Power) เหนือคู่แข่ง",
+                    "กระแสเงินสดอิสระ (FCF) เติบโตก้าวกระโดด รองรับการซื้อหุ้นคืนและลงทุนวิจัยชิปรุ่นถัดไปได้สบาย"
+                ],
+                bearCase: [
+                    "ความเสี่ยงจากการพึ่งพาลูกค้ารายใหญ่ไม่กี่ราย (Hyperscalers เช่น Microsoft, Meta, Google) หากชะลองบลงทุน AI",
+                    "ลูกค้ารายใหญ่กำลังพัฒนาชิป AI ใช้เอง (Custom ASICs) ซึ่งอาจกดดันมาร์จิ้นในระยะยาว",
+                    "ความผันผวนสูงหากตัวเลขคาดการณ์รายได้รายไตรมาสต่ำกว่าที่ตลาดตั้งความหวังไว้สูงมาก"
+                ],
+                strategy: "เหมาะสำหรับนักลงทุนสายเติบโต (Growth) ที่รับความผันผวนได้ แม้ Trailing P/E จะดูสูง แต่เมื่อเทียบกับอัตราการเติบโตของกำไร (PEG 1.18) ยังถือว่าไม่แพงเกินไป แนะนำทยอยสะสมเมื่อราคาย่อตัวใกล้แนวรับสำคัญ",
+                investorStyle: "Aggressive Growth / AI Core"
+            },
+            "AAPL": {
+                ticker: "AAPL",
+                exchange: "NASDAQ: AAPL",
+                name: "Apple Inc.",
+                sector: "Consumer Electronics • Ecosystem",
+                desc: "ผู้ผลิต iPhone, Mac, iPad และอุปกรณ์สวมใส่ พร้อมธุรกิจบริการ (Services) ที่มีฐานผู้ใช้งาน актив กว่า 2.2 พันล้านเครื่องทั่วโลก",
+                price: "$229.80",
+                change: "+0.85% (+$1.94)",
+                isPositive: true,
+                low52: "$164.08",
+                high52: "$237.23",
+                rangePercent: 88,
+                marketCap: "$3.48T",
+                capSub: "Mega Cap (#1 Market Cap)",
+                pe: "35.1x",
+                peSub: "สูงกว่าค่าเฉลี่ย 5 ปี (28x)",
+                peColor: "text-amber-400",
+                fpe: "30.4x",
+                fpeSub: "รับแรงหนุน Apple Intelligence",
+                peg: "2.45",
+                pegSub: "ราคาตึงตัวเทียบการโต",
+                div: "0.44%",
+                divSub: "เพิ่มปันผลต่อเนื่อง 12 ปี",
+                years: ["FY21", "FY22", "FY23", "FY24"],
+                revenue: [365.8, 394.3, 383.3, 391.0],
+                netIncome: [94.7, 99.8, 97.0, 93.7],
+                fcf: [93.0, 111.4, 99.6, 108.8],
+                revCagr: "+2.3%",
+                grossMargin: "46.2%",
+                netMargin: "24.0%",
+                deRatio: "1.87x",
+                deSub: "บริหารโครงสร้างทุนเชิงรุก",
+                fcfMargin: "27.8%",
+                fcfQuality: "1.16x (เครื่องจักรผลิตเงินสด)",
+                aiScore: "8.5",
+                aiVerdictTag: "Wide Moat / Premium Valuation",
+                bullCase: [
+                    "ธุรกิจบริการ (App Store, iCloud, Apple Pay) เติบโตต่อเนื่องและมี Gross Margin สูงกว่า 70% ช่วยดันกำไรรวม",
+                    "ความภักดีต่อแบรนด์ (Brand Loyalty) และ Ecosystem แข็งแกร่งมาก ทำให้เกิดรอบการอัปเกรดอุปกรณ์สม่ำเสมอ",
+                    "สร้าง Free Cash Flow ปีละกว่า $100B นำมาซื้อหุ้นคืน (Share Buyback) ช่วยพยุง EPS ให้โตต่อเนื่อง"
+                ],
+                bearCase: [
+                    "อัตราการเติบโตรายได้รวมชะลอตัวลงเหลือเลขหลักเดียว แต่หุ้นซื้อขายที่ P/E 35x ซึ่งถือว่าค่อนข้างแพง (PEG > 2)",
+                    "ความเสี่ยงด้านกฎระเบียบต่อต้านการผูกขาด (Antitrust) ในสหรัฐฯ และยุโรปที่อาจกระทบรายได้จาก App Store",
+                    "การแข่งขันที่รุนแรงขึ้นในตลาดสมาร์ทโฟนประเทศจีนจากแบรนด์ท้องถิ่น"
+                ],
+                strategy: "เป็นหุ้นคุณภาพสูง (Quality Compounder) เหมาะเป็นแกนหลักของพอร์ตระยะยาว แต่ด้วยระดับ P/E ปัจจุบันที่สูงกว่าค่าเฉลี่ยในอดีต ไม่แนะนำให้ไล่ราคา ควรรอจังหวะตลาดปรับฐาน (P/E ต่ำกว่า 30x) เพื่อเข้าลงทุน",
+                investorStyle: "Quality Compounder / Core Holding"
+            },
+            "MSFT": {
+                ticker: "MSFT",
+                exchange: "NASDAQ: MSFT",
+                name: "Microsoft Corporation",
+                sector: "Enterprise Software • Cloud",
+                desc: "ผู้นำซอฟต์แวร์องค์กรระดับโลก Microsoft 365, ระบบคลาวด์ Azure และผู้ลงทุนหลักใน OpenAI ที่นำ Copilot เข้าสู่ทุกผลิตภัณฑ์",
+                price: "$428.50",
+                change: "+1.12% (+$4.75)",
+                isPositive: true,
+                low52: "$366.50",
+                high52: "$468.35",
+                rangePercent: 61,
+                marketCap: "$3.18T",
+                capSub: "Mega Cap • AAA Credit",
+                pe: "35.4x",
+                peSub: "ใกล้เคียงค่าเฉลี่ย 5 ปี (34x)",
+                peColor: "text-emerald-400",
+                fpe: "31.2x",
+                fpeSub: "Azure โตแกร่งต่อเนื่อง",
+                peg: "1.95",
+                pegSub: "สมดุลระหว่างโตและมั่นคง",
+                div: "0.78%",
+                divSub: "ปันผลโตเฉลี่ย 10% ต่อปี",
+                years: ["FY21", "FY22", "FY23", "FY24"],
+                revenue: [168.1, 198.3, 211.9, 245.1],
+                netIncome: [61.3, 72.7, 72.4, 88.1],
+                fcf: [56.1, 65.1, 59.5, 74.1],
+                revCagr: "+13.4%",
+                grossMargin: "69.8%",
+                netMargin: "35.9%",
+                deRatio: "0.25x",
+                deSub: "งบดุลแกร่งระดับ AAA",
+                fcfMargin: "30.2%",
+                fcfQuality: "0.84x (ลงทุน CapEx AI สูง)",
+                aiScore: "9.1",
+                aiVerdictTag: "All-Weather Compounder",
+                bullCase: [
+                    "รายได้แบบ Recurring Revenue จากลูกค้าองค์กรทั่วโลก ทำให้กระแสเงินสดคาดการณ์ได้แม่นยำและทนทานต่อเศรษฐกิจถดถอย",
+                    "ธุรกิจ Cloud Azure เติบโตประมาณ 30% ต่อปี โดยได้แรงหนุนโดยตรงจากบริการ AI Services",
+                    "งบดุลแข็งแกร่งที่สุดแห่งหนึ่งในโลก (เรตติ้ง AAA) มีเงินสดในมือมหาศาลและหนี้สินต่ำ"
+                ],
+                bearCase: [
+                    "งบลงทุน (CapEx) สำหรับสร้าง Data Center AI พุ่งสูงขึ้นมาก ซึ่งอาจกดดัน Free Cash Flow และ Margin ในระยะสั้น",
+                    "การนำ AI Copilot มาสร้างรายได้เพิ่มในกลุ่มลูกค้าองค์กรอาจใช้เวลาช้ากว่าที่ตลาดคาดหวัง",
+                    "การแข่งขันในตลาด Cloud จาก AWS (Amazon) และ Google Cloud ยังคงเข้มข้น"
+                ],
+                strategy: "เหมาะสำหรับนักลงทุนที่ต้องการความสมดุลระหว่าง 'การเติบโตจาก AI' และ 'ความมั่นคงระดับองค์กร' สามารถทยอยลงทุนแบบ DCA ได้อย่างสบายใจ โดยเฉพาะในช่วงที่ราคาย่อตัวลงมาจากจุดสูงสุด",
+                investorStyle: "Core Growth & Quality"
+            },
+            "TSLA": {
+                ticker: "TSLA",
+                exchange: "NASDAQ: TSLA",
+                name: "Tesla, Inc.",
+                sector: "EV • Autonomous AI & Energy",
+                desc: "ผู้นำยานยนต์ไฟฟ้า (EV) ระบบกักเก็บพลังงาน (Megapack) และกำลังเปลี่ยนผ่านสู่บริษัท AI หุ่นยนต์ไร้คนขับ (FSD / Robotaxi)",
+                price: "$342.00",
+                change: "-1.85% (-$6.45)",
+                isPositive: false,
+                low52: "$138.80",
+                high52: "$361.93",
+                rangePercent: 91,
+                marketCap: "$1.09T",
+                capSub: "Mega Cap • High Beta",
+                pe: "93.5x",
+                peSub: "แพงมากหากเทียบแค่ธุรกิจรถ",
+                peColor: "text-rose-400",
+                fpe: "78.2x",
+                fpeSub: "ตลาดให้มูลค่าอนาคต AI",
+                peg: "3.80",
+                pegSub: "คาดหวังสูงมาก (High Risk)",
+                div: "0.00%",
+                divSub: "ไม่จ่ายปันผล (ลงทุนขยายตัว)",
+                years: ["FY21", "FY22", "FY23", "FY24 (Est)"],
+                revenue: [53.8, 81.5, 96.8, 99.5],
+                netIncome: [5.5, 12.6, 15.0, 11.8],
+                fcf: [5.0, 7.6, 4.4, 3.9],
+                revCagr: "+22.7%",
+                grossMargin: "18.2%",
+                netMargin: "11.9%",
+                deRatio: "0.11x",
+                deSub: "หนี้ต่ำ เงินสดสำรองสูง",
+                fcfMargin: "3.9%",
+                fcfQuality: "0.33x (ใช้เงินลงทุน AI สูง)",
+                aiScore: "7.2",
+                aiVerdictTag: "High Volatility / Story-Driven",
+                bullCase: [
+                    "ธุรกิจพลังงาน (Energy Generation & Storage) เติบโตก้าวกระโดดและมีอัตรากำไรขั้นต้นสูงกว่าธุรกิจรถยนต์",
+                    "ความได้เปรียบด้านข้อมูลการขับขี่จริงมหาศาล สำหรับฝึกฝนระบบขับขี่อัตโนมัติ (Full Self-Driving) และ Robotaxi",
+                    "โครงสร้างต้นทุนการผลิตต่อคันต่ำกว่าค่ายรถยนต์ดั้งเดิม และมีเครือข่าย Supercharger เป็นมาตรฐานหลักในอเมริกา"
+                ],
+                bearCase: [
+                    "การตัดราคาแข่งในตลาดรถยนต์ไฟฟ้าโลก กดดันให้อัตรากำไรขั้นต้น (Gross Margin) ลดลงจากระดับ 25% เหลือราว 18%",
+                    "มูลค่าหุ้น (P/E > 90x) สะท้อนความคาดหวังความสำเร็จของ Robotaxi ไปล่วงหน้ามากแล้ว หากล่าช้าหุ้นพร้อมปรับฐานแรง",
+                    "ความเสี่ยงจากความผันผวนสูง (Beta > 2.0) และปัจจัยเฉพาะตัวของผู้บริหาร"
+                ],
+                strategy: "ไม่เหมาะกับสายเน้นปันผลหรือสายอนุรักษนิยม เพราะราคาหุ้นขับเคลื่อนด้วยความคาดหวังในเทคโนโลยีอนาคต (AI/Robotaxi) มากกว่ากำไรปัจจุบัน หากสนใจควรแบ่งสัดส่วนพอร์ตไม่เกิน 5-10% และเข้าซื้อเฉพาะช่วงที่ตลาดแพนิก",
+                investorStyle: "High-Risk Growth / Speculative"
+            },
+            "KO": {
+                ticker: "KO",
+                exchange: "NYSE: KO",
+                name: "The Coca-Cola Company",
+                sector: "Consumer Defensive • Beverages",
+                desc: "บริษัทเครื่องดื่มที่ใหญ่ที่สุดในโลก เจ้าของแบรนด์ Coca-Cola, Sprite, Fanta และเครื่องดื่มเพื่อสุขภาพ จำหน่ายกว่า 200 ประเทศ",
+                price: "$63.80",
+                change: "+0.42% (+$0.27)",
+                isPositive: true,
+                low52: "$57.93",
+                high52: "$73.53",
+                rangePercent: 38,
+                marketCap: "$275B",
+                capSub: "Large Cap • Defensive",
+                pe: "25.8x",
+                peSub: "ใกล้เคียงค่าเฉลี่ยในอดีต",
+                peColor: "text-emerald-400",
+                fpe: "21.6x",
+                fpeSub: "กำไรสม่ำเสมอคาดเดาง่าย",
+                peg: "3.10",
+                pegSub: "หุ้นโตช้า เน้นปันผล",
+                div: "3.04%",
+                divSub: "Dividend King (เพิ่มปันผล 62 ปี)",
+                years: ["FY21", "FY22", "FY23", "FY24"],
+                revenue: [38.7, 43.0, 45.8, 46.8],
+                netIncome: [9.8, 9.5, 10.7, 10.8],
+                fcf: [11.3, 9.5, 9.7, 9.5],
+                revCagr: "+6.5%",
+                grossMargin: "60.5%",
+                netMargin: "23.1%",
+                deRatio: "1.62x",
+                deSub: "กระแสเงินสดจ่ายดอกเบี้ยสบาย",
+                fcfMargin: "20.3%",
+                fcfQuality: "0.88x (ปันผลปลอดภัยสูง)",
+                aiScore: "8.1",
+                aiVerdictTag: "Dividend King / Recession-Proof",
+                bullCase: [
+                    "เป็นหุ้น 'Dividend King' ที่จ่ายและเพิ่มเงินปันผลติดต่อกันยาวนานถึง 62 ปี ให้กระแสเงินสดสม่ำเสมอ",
+                    "อำนาจต่อรองด้านราคาสูงมาก (Pricing Power) สามารถปรับขึ้นราคาสินค้าตามเงินเฟ้อได้โดยยอดขายไม่ตก",
+                    "โมเดลธุรกิจเน้นขายหัวเชื้อ (Concentrate) ให้โรงบรรจุขวด ทำให้ไม่ต้องแบกรับต้นทุนโรงงานหนักและรักษามาร์จิ้นสูง"
+                ],
+                bearCase: [
+                    "อัตราการเติบโตของรายได้และกำไรค่อนข้างช้า (ประมาณ 5-7% ต่อปี) ไม่สามารถสร้างผลตอบแทนแบบก้าวกระโดดได้",
+                    "ความผันผวนของอัตราแลกเปลี่ยน (ค่าเงินดอลลาร์แข็งค่า) กระทบรายได้จากต่างประเทศที่มีสัดส่วนกว่า 60%",
+                    "เทรนด์ผู้บริโภครักสุขภาพและภาษีน้ำตาลในหลายประเทศเป็นความท้าทายระยะยาว"
+                ],
+                strategy: "เหมาะสำหรับพอร์ตเกษียณ พอร์ตปันผล หรือใช้เป็น 'หลุมหลบภัย' (Defensive) ในช่วงที่ตลาดหุ้นเทคโนโลยีผันผวนหนัก ระดับราคาปัจจุบันที่ย่อตัวลงมาให้ Dividend Yield ราว 3% เป็นจุดสะสมที่น่าสนใจ",
+                investorStyle: "Dividend Income / Defensive"
+            }
+        };
+
+        // ==========================================
+        // 2. ตัวแปร Chart.js
+        // ==========================================
+        let revIncomeChartInstance = null;
+        let fcfChartInstance = null;
+
+        // ฟังก์ชันสร้างข้อมูลจำลองอัตโนมัติสำหรับหุ้นตัวอื่นที่ผู้ใช้พิมพ์เอง
+        function generateDynamicStockData(ticker) {
+            const cleanTicker = ticker.toUpperCase().trim();
+            if (stockDatabase[cleanTicker]) {
+                return stockDatabase[cleanTicker];
+            }
+
+            // สร้างค่าแบบ Deterministic จากตัวอักษรชื่อหุ้นเพื่อให้สมจริงและคงที่เมื่อค้นหาซ้ำ
+            let hash = 0;
+            for (let i = 0; i < cleanTicker.length; i++) {
+                hash = cleanTicker.charCodeAt(i) + ((hash << 5) - hash);
+            }
+            const absHash = Math.abs(hash);
+            const basePrice = (absHash % 350) + 45.5;
+            const isPos = (absHash % 3) !== 0;
+            const changePct = ((absHash % 45) / 10 + 0.3).toFixed(2);
+            const changeVal = (basePrice * (changePct / 100)).toFixed(2);
+            const pe = ((absHash % 28) + 14.5).toFixed(1);
+            const fpe = (pe * 0.84).toFixed(1);
+            const peg = ((absHash % 18) / 10 + 0.9).toFixed(2);
+            const div = ((absHash % 32) / 10).toFixed(2);
+            const mCap = ((absHash % 480) + 25);
+
+            const rev1 = (absHash % 40) + 15;
+            const rev2 = +(rev1 * 1.11).toFixed(1);
+            const rev3 = +(rev2 * 1.13).toFixed(1);
+            const rev4 = +(rev3 * 1.14).toFixed(1);
+
+            const net1 = +(rev1 * 0.16).toFixed(1);
+            const net2 = +(rev2 * 0.17).toFixed(1);
+            const net3 = +(rev3 * 0.18).toFixed(1);
+            const net4 = +(rev4 * 0.19).toFixed(1);
+
+            return {
+                ticker: cleanTicker,
+                exchange: `NYSE/NASDAQ: ${cleanTicker}`,
+                name: `${cleanTicker} Holdings Inc.`,
+                sector: "US Equities • Simulated Profile",
+                desc: `ข้อมูลจำลองการวิเคราะห์พื้นฐานสำหรับหุ้น ${cleanTicker} ในตลาดหลักทรัพย์สหรัฐฯ (เชื่อมต่อ yfinance API เพื่อดึงข้อมูลจริงในระบบ Production)`,
+                price: `$${basePrice.toFixed(2)}`,
+                change: `${isPos ? '+' : '-'}${changePct}% (${isPos ? '+' : '-'}$${changeVal})`,
+                isPositive: isPos,
+                low52: `$${(basePrice * 0.72).toFixed(2)}`,
+                high52: `$${(basePrice * 1.18).toFixed(2)}`,
+                rangePercent: 62,
+                marketCap: `$${mCap}B`,
+                capSub: mCap > 200 ? "Mega Cap" : "Large Cap",
+                pe: `${pe}x`,
+                peSub: pe < 25 ? "อยู่ในระดับเหมาะสม" : "สูงกว่าค่าเฉลี่ยตลาด",
+                peColor: pe < 25 ? "text-emerald-400" : "text-amber-400",
+                fpe: `${fpe}x`,
+                fpeSub: "คาดการณ์กำไรปีหน้าเติบโต",
+                peg: `${peg}`,
+                pegSub: peg < 1.5 ? "น่าสนใจเทียบการเติบโต" : "ราคาสะท้อนการโตแล้ว",
+                div: `${div}%`,
+                divSub: div > 1.5 ? "จ่ายปันผลสม่ำเสมอ" : "เน้นนำกำไรขยายกิจการ",
+                years: ["FY21", "FY22", "FY23", "FY24"],
+                revenue: [rev1, rev2, rev3, rev4],
+                netIncome: [net1, net2, net3, net4],
+                fcf: [+(net1 * 1.05).toFixed(1), +(net2 * 1.08).toFixed(1), +(net3 * 1.1).toFixed(1), +(net4 * 1.12).toFixed(1)],
+                revCagr: "+12.6%",
+                grossMargin: "48.5%",
+                netMargin: "19.0%",
+                deRatio: "0.65x",
+                deSub: "โครงสร้างหนี้สมดุล",
+                fcfMargin: "21.2%",
+                fcfQuality: "1.12x (กระแสเงินสดแข็งแกร่ง)",
+                aiScore: "8.0",
+                aiVerdictTag: "Steady Growth / Healthy Balance Sheet",
+                bullCase: [
+                    `รายได้และกำไรสุทธิของ ${cleanTicker} เติบโตต่อเนื่อง 4 ปีติดต่อกัน แสดงถึงความสามารถในการแข่งขันที่ดี`,
+                    "อัตราส่วนกระแสเงินสดอิสระ (FCF) สูงกว่ากำไรสุทธิ สะท้อนคุณภาพกำไรที่เป็นเงินสดจริง",
+                    "ระดับหนี้สินต่อทุน (D/E) อยู่ในเกณฑ์ปลอดภัย รองรับความผันผวนของอัตราดอกเบี้ยได้"
+                ],
+                bearCase: [
+                    "ควรตรวจสอบความเสี่ยงเฉพาะอุตสาหกรรมและส่วนแบ่งการตลาดเทียบกับคู่แข่งอันดับ 1-2",
+                    "หากอัตรากำไรขั้นต้น (Gross Margin) เริ่มชะลอตัว อาจกดดันการขยายตัวของ P/E ในระยะสั้น",
+                    "ความผันผวนตามภาวะเศรษฐกิจมหภาคและตัวเลขเงินเฟ้อสหรัฐฯ"
+                ],
+                strategy: `หุ้น ${cleanTicker} มีพื้นฐานทางการเงินที่แข็งแกร่งและมีการเติบโตของรายได้สม่ำเสมอ แนะนำให้ใช้กลยุทธ์ทยอยสะสมเมื่อราคาอ่อนตัว และติดตามงบไตรมาสถัดไปเพื่อยืนยันอัตราการเติบโต`,
+                investorStyle: "GARP (Growth at a Reasonable Price)"
+            };
+        }
+
+        // ==========================================
+        // 3. ฟังก์ชันอัปเดตหน้าจอ Dashboard
+        // ==========================================
+        function renderDashboard(data) {
+            // แสดงแถบโหลดสั้นๆ เพื่อความสมจริง
+            const loadingBar = document.getElementById('loadingBar');
+            loadingBar.classList.remove('hidden');
+            setTimeout(() => loadingBar.classList.add('hidden'), 350);
+
+            // อัปเดตปุ่ม Quick Select Active State
+            document.querySelectorAll('.quick-btn').forEach(btn => {
+                if (btn.dataset.ticker === data.ticker) {
+                    btn.className = "quick-btn px-2.5 py-1.5 text-xs font-mono font-semibold rounded-lg border transition bg-blue-600/20 text-blue-400 border-blue-500/50";
+                } else {
+                    btn.className = "quick-btn px-2.5 py-1.5 text-xs font-mono font-semibold rounded-lg border transition bg-slate-800/70 text-slate-400 border-slate-700 hover:text-white hover:border-slate-500";
+                }
+            });
+
+            // Zone 2: Company & Price
+            document.getElementById('companyLogo').textContent = data.ticker;
+            document.getElementById('companyName').textContent = data.name;
+            document.getElementById('stockTickerBadge').textContent = data.exchange;
+            document.getElementById('sectorBadge').textContent = data.sector;
+            document.getElementById('companyDesc').textContent = data.desc;
+
+            document.getElementById('stockPrice').textContent = data.price;
+            const changeEl = document.getElementById('stockChange');
+            changeEl.textContent = data.change;
+            changeEl.className = data.isPositive
+                ? "px-2.5 py-1 text-xs sm:text-sm font-mono font-semibold rounded-lg bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
+                : "px-2.5 py-1 text-xs sm:text-sm font-mono font-semibold rounded-lg bg-rose-500/15 text-rose-400 border border-rose-500/30";
+
+            document.getElementById('low52').textContent = data.low52;
+            document.getElementById('high52').textContent = data.high52;
+            document.getElementById('rangeFill').style.width = `${data.rangePercent}%`;
+
+            // Valuation Cards
+            document.getElementById('metricMarketCap').textContent = data.marketCap;
+            document.getElementById('metricCapSub').textContent = data.capSub;
+
+            document.getElementById('metricPE').textContent = data.pe;
+            const peSubEl = document.getElementById('metricPESub');
+            peSubEl.textContent = data.peSub;
+            peSubEl.className = `text-[11px] mt-1 ${data.peColor}`;
+
+            document.getElementById('metricFPE').textContent = data.fpe;
+            document.getElementById('metricFPESub').textContent = data.fpeSub;
+
+            document.getElementById('metricPEG').textContent = data.peg;
+            document.getElementById('metricPEGSub').textContent = data.pegSub;
+
+            document.getElementById('metricDiv').textContent = data.div;
+            document.getElementById('metricDivSub').textContent = data.divSub;
+
+            // Zone 3: Financial Health Ratios
+            document.getElementById('revGrowthBadge').textContent = `Rev CAGR: ${data.revCagr}`;
+            document.getElementById('healthGrossMargin').textContent = data.grossMargin;
+            document.getElementById('healthNetMargin').textContent = data.netMargin;
+            document.getElementById('healthDE').textContent = data.deRatio;
+            document.getElementById('healthDESub').textContent = data.deSub;
+            document.getElementById('fcfYieldBadge').textContent = `FCF Margin: ${data.fcfMargin}`;
+            document.getElementById('fcfQualityScore').textContent = data.fcfQuality;
+
+            // Update Charts
+            updateCharts(data);
+
+            // Zone 4: AI Investment Summary
+            document.getElementById('aiScoreBadge').textContent = data.aiScore;
+            document.getElementById('aiVerdictTag').textContent = data.aiVerdictTag;
+
+            const bullList = document.getElementById('aiBullList');
+            bullList.innerHTML = data.bullCase.map(item => `
+                <li class="flex items-start gap-2">
+                    <span class="text-emerald-400 font-bold mt-0.5">•</span>
+                    <span>${item}</span>
+                </li>
+            `).join('');
+
+            const bearList = document.getElementById('aiBearList');
+            bearList.innerHTML = data.bearCase.map(item => `
+                <li class="flex items-start gap-2">
+                    <span class="text-rose-400 font-bold mt-0.5">•</span>
+                    <span>${item}</span>
+                </li>
+            `).join('');
+
+            document.getElementById('aiStrategyText').textContent = data.strategy;
+            document.getElementById('aiInvestorStyle').textContent = data.investorStyle;
+        }
+
+        // ==========================================
+        // 4. การตั้งค่าและวาดกราฟ Chart.js
+        // ==========================================
+        function updateCharts(data) {
+            const commonOptions = {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        labels: {
+                            color: '#94a3b8',
+                            font: { family: 'Prompt', size: 12 },
+                            usePointStyle: true,
+                            boxWidth: 8
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: '#0f172a',
+                        titleColor: '#f8fafc',
+                        bodyColor: '#cbd5e1',
+                        borderColor: '#334155',
+                        borderWidth: 1,
+                        padding: 10,
+                        cornerRadius: 8
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { display: false },
+                        ticks: { color: '#94a3b8', font: { family: 'JetBrains Mono', size: 11 } }
+                    },
+                    y: {
+                        grid: { color: '#1e293b' },
+                        ticks: {
+                            color: '#94a3b8',
+                            font: { family: 'JetBrains Mono', size: 11 },
+                            callback: (value) => '$' + value + 'B'
+                        }
+                    }
+                }
+            };
+
+            // Chart 1: Revenue vs Net Income
+            const ctx1 = document.getElementById('revIncomeChart').getContext('2d');
+            if (revIncomeChartInstance) revIncomeChartInstance.destroy();
+
+            revIncomeChartInstance = new Chart(ctx1, {
+                type: 'bar',
+                data: {
+                    labels: data.years,
+                    datasets: [
+                        {
+                            label: 'รายได้รวม (Revenue $B)',
+                            data: data.revenue,
+                            backgroundColor: 'rgba(59, 130, 246, 0.85)',
+                            hoverBackgroundColor: '#3b82f6',
+                            borderRadius: 6,
+                            barPercentage: 0.65
+                        },
+                        {
+                            label: 'กำไรสุทธิ (Net Income $B)',
+                            data: data.netIncome,
+                            backgroundColor: 'rgba(16, 185, 129, 0.85)',
+                            hoverBackgroundColor: '#10b981',
+                            borderRadius: 6,
+                            barPercentage: 0.65
+                        }
+                    ]
+                },
+                options: commonOptions
+            });
+
+            // Chart 2: Free Cash Flow (FCF)
+            const ctx2 = document.getElementById('fcfChart').getContext('2d');
+            if (fcfChartInstance) fcfChartInstance.destroy();
+
+            fcfChartInstance = new Chart(ctx2, {
+                type: 'bar',
+                data: {
+                    labels: data.years,
+                    datasets: [
+                        {
+                            label: 'Free Cash Flow ($B)',
+                            data: data.fcf,
+                            backgroundColor: 'rgba(99, 102, 241, 0.85)',
+                            hoverBackgroundColor: '#6366f1',
+                            borderRadius: 6,
+                            barPercentage: 0.5
+                        }
+                    ]
+                },
+                options: commonOptions
+            });
+        }
+
+        // ==========================================
+        // 5. Event Listeners & Helper Functions
+        // ==========================================
+        function selectStock(ticker) {
+            document.getElementById('tickerInput').value = ticker;
+            const data = generateDynamicStockData(ticker);
+            renderDashboard(data);
+            showToast(`โหลดข้อมูลและบทวิเคราะห์ AI ของหุ้น ${ticker} เรียบร้อย`);
+        }
+
+        document.getElementById('searchForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const rawInput = document.getElementById('tickerInput').value.trim().toUpperCase();
+            if (!rawInput) {
+                showToast('กรุณาพิมพ์ชื่อย่อหุ้นอเมริกา เช่น NVDA, AAPL, GOOGL');
+                return;
+            }
+            selectStock(rawInput);
+        });
+
+        function showToast(msg) {
+            const toast = document.getElementById('toastMessage');
+            document.getElementById('toastText').textContent = msg;
+            toast.classList.remove('hidden');
+            clearTimeout(window.toastTimer);
+            window.toastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+
+        // Modal Controls
+        function toggleArchModal() {
+            const modal = document.getElementById('archModal');
+            modal.classList.toggle('hidden');
+        }
+
+        function switchTab(tabName) {
+            const pyTab = document.getElementById('tab-python');
+            const sqlTab = document.getElementById('tab-sql');
+            const pyContent = document.getElementById('content-python');
+            const sqlContent = document.getElementById('content-sql');
+
+            if (tabName === 'python') {
+                pyTab.className = "py-3 border-b-2 border-blue-500 text-blue-400";
+                sqlTab.className = "py-3 border-b-2 border-transparent text-slate-400 hover:text-slate-200";
+                pyContent.classList.remove('hidden');
+                sqlContent.classList.add('hidden');
+            } else {
+                sqlTab.className = "py-3 border-b-2 border-blue-500 text-blue-400";
+                pyTab.className = "py-3 border-b-2 border-transparent text-slate-400 hover:text-slate-200";
+                sqlContent.classList.remove('hidden');
+                pyContent.classList.add('hidden');
+            }
+        }
+
+        function copyCode(elementId) {
+            const text = document.getElementById(elementId).innerText;
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+            showToast('คัดลอกโค้ดลงคลิปบอร์ดแล้ว!');
+        }
+
+        // เริ่มต้นโหลดข้อมูล NVDA เมื่อเปิดหน้าเว็บ
+        window.addEventListener('DOMContentLoaded', () => {
+            selectStock('NVDA');
+        });
+    </script>
+</body>
+</html>
